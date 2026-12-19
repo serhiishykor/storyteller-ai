@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using StoryTeller.Database.Infrastructure;
+using StoryTeller.Llm.Embedding;
 using StoryTeller.Models.Entities.Character;
 using StoryTeller.Models.Entities.Family;
 using StoryTeller.Models.Entities.Story;
-using StoryTeller.Services.Embedding;
 
 namespace StoryTeller.Services.Story
 {

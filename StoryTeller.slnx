@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="StoryTeller.Database/StoryTeller.Database.csproj" />
+  <Project Path="StoryTeller.Llm/StoryTeller.Llm.csproj" Id="f1e215aa-beaf-4536-9739-67f2c8028f74" />
   <Project Path="StoryTeller.Models/StoryTeller.Models.csproj" />
   <Project Path="StoryTeller.Services/StoryTeller.Services.csproj" />
   <Project Path="StoryTeller.WebAPI/StoryTeller.WebAPI.csproj" />

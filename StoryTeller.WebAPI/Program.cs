@@ -30,6 +30,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddOpenApi()   // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     .AddLlmServices(builder.Configuration)
+    .AddServices()
     .AddDatabaseServices(builder.Configuration);
 
 builder.Services.AddCors(options =>

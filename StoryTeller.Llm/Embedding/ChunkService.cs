@@ -1,6 +1,6 @@
-namespace StoryTeller.Services.Story
+namespace StoryTeller.Llm.Embedding
 {
-    internal sealed class ChunkService : IChunkService
+    public sealed class ChunkService : IChunkService
     {
         private const int ChunkSize = 1000;
         private const int OverlapSize = 150;

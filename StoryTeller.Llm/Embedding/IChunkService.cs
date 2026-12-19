@@ -1,4 +1,4 @@
-namespace StoryTeller.Services.Story
+namespace StoryTeller.Llm.Embedding
 {
     public interface IChunkService
     {

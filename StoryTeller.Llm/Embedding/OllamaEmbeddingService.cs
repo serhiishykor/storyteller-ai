@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using Pgvector;
 using StoryTeller.Models.Config;
 
-namespace StoryTeller.Services.Embedding
+namespace StoryTeller.Llm.Embedding
 {
     internal sealed class OllamaEmbeddingService(
         HttpClient httpClient,

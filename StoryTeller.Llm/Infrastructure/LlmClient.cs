@@ -8,9 +8,9 @@ using StoryTeller.Database.Infrastructure;
 using StoryTeller.Models.Config;
 using StoryTeller.Models.Enums.Chat;
 
-namespace StoryTeller.Services.LLMChat
+namespace StoryTeller.Llm.Infrastructure
 {
-    internal class LLMChatService(AnthropicClient client, IOptions<LLMConfig> options, IUnitOfWork unitOfWork) : ILLMChatService
+    internal class LLMClient(AnthropicClient client, IOptions<LLMConfig> options, IUnitOfWork unitOfWork) : ILlmClient
     {
         public async IAsyncEnumerable<string> StreamAsync(Guid conversationId, string prompt, string? systemPrompt = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
@@ -46,6 +46,7 @@ namespace StoryTeller.Services.LLMChat
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             MessageCreateParamsSystem? system = null;
+
             if (!string.IsNullOrWhiteSpace(systemPrompt))
             {
                 system = systemPrompt!;

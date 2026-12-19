@@ -1,14 +1,14 @@
 using System.Runtime.CompilerServices;
+using StoryTeller.Llm.Infrastructure;
 using StoryTeller.Models.Entities.Character;
 using StoryTeller.Models.Entities.Family;
 using StoryTeller.Services.Character;
 using StoryTeller.Services.Family;
-using StoryTeller.Services.LLMChat;
 
 namespace StoryTeller.Services.Story
 {
     internal sealed class StoryChatService(
-        ILLMChatService chatService,
+        ILlmClient chatService,
         IChildService childService,
         ICharacterService characterService) : IStoryChatService
     {

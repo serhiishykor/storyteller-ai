@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StoryTeller.Models.Chat;
 using StoryTeller.Models.Story;
-using StoryTeller.Services.LLMChat;
+using StoryTeller.Llm.Infrastructure;
 using StoryTeller.Services.Story;
 
 namespace StoryTeller.WebAPI.Controllers
@@ -11,7 +11,7 @@ namespace StoryTeller.WebAPI.Controllers
     [Authorize]
     [ApiController]
     [Route("api/stories")]
-    public class StoryController(IStoryService storyService, ILLMChatService chatService, IStoryChatService storyChatService) : ControllerBase
+    public class StoryController(IStoryService storyService, ILlmClient chatService, IStoryChatService storyChatService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<StoryResponse>>> GetStories(CancellationToken cancellationToken)

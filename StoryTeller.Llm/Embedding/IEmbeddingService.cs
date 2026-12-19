@@ -1,6 +1,6 @@
 using Pgvector;
 
-namespace StoryTeller.Services.Embedding
+namespace StoryTeller.Llm.Embedding
 {
     public interface IEmbeddingService
     {

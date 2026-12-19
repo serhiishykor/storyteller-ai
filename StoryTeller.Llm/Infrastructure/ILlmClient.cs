@@ -1,10 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace StoryTeller.Services.LLMChat
+﻿namespace StoryTeller.Llm.Infrastructure
 {
-    public interface ILLMChatService
+    public interface ILlmClient
     {
         IAsyncEnumerable<string> StreamAsync(Guid conversationId, string prompt, string? systemPrompt = null, CancellationToken cancellationToken = default);
     }
