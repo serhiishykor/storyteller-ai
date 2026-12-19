@@ -27,61 +27,56 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 async function stream(
-        conversationId: string,
-        request: StoryChatRequest,
-        onChunk: (text: string) => void,
-        signal?: AbortSignal): Promise<void> {
+  conversationId: string,
+  request: StoryChatRequest,
+  onChunk: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch(`/api/stories/${conversationId}/stream`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+    signal,
+  });
 
-        const response = await fetch(`/api/stories/${conversationId}/stream`, {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(request),
-            signal
-        });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { message?: string } | null;
+    throw new Error(body?.message ?? `Story assistant failed (HTTP ${response.status}).`);
+  }
+  if (!response.body) throw new Error("The story assistant returned no response stream.");
 
-        if (!response.ok)
-            throw new Error(`HTTP ${response.status}`);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
 
-        if (!response.body)
-            throw new Error("Response body is null.");
+  const dispatch = (frame: string) => {
+    const dataLines = frame
+      .split(/\r\n|\r|\n/)
+      .filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).replace(/^ /, ""));
 
-        const reader = response.body.getReader();
+    if (dataLines.length > 0) onChunk(dataLines.join("\n"));
+  };
 
-        const decoder = new TextDecoder();
+  const processFrames = () => {
+    let separator = /\r?\n\r?\n/.exec(buffer);
+    while (separator?.index !== undefined) {
+      dispatch(buffer.slice(0, separator.index));
+      buffer = buffer.slice(separator.index + separator[0].length);
+      separator = /\r?\n\r?\n/.exec(buffer);
+    }
+  };
 
-        let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    processFrames();
+  }
 
-        while (true) {
-
-            const { done, value } = await reader.read();
-
-            if (done)
-                break;
-
-            buffer += decoder.decode(value, { stream: true });
-
-            const events = buffer.split("\n\n");
-
-            buffer = events.pop() ?? "";
-
-            for (const event of events) {
-
-                const lines = event.split("\n")
-                    .filter(line => line.startsWith("data: "));
-
-                const data = lines
-                    .map(line => line.substring(6))
-                    .join("\n")
-                    .replace(/\n{3,}/g, "\n\n");;
-
-                if (data) {
-                    onChunk(data);
-                }
-            }
-        }
+  buffer += decoder.decode();
+  if (buffer) dispatch(buffer);
     }
 
 const StoryService = {
