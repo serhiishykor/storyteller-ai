@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="StoryTeller.Database/StoryTeller.Database.csproj" />
+  <Project Path="StoryTeller.Models/StoryTeller.Models.csproj" />
+  <Project Path="StoryTeller.Services/StoryTeller.Services.csproj" />
+  <Project Path="StoryTeller.WebAPI/StoryTeller.WebAPI.csproj" />
+</Solution>

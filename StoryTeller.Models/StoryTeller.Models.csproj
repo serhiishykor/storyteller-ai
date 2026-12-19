@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pgvector" Version="0.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Family\" />
+    <Folder Include="Entities\Family\" />
+    <Folder Include="Character\" />
+    <Folder Include="Entities\Character\" />
+    <Folder Include="Story\" />
+    <Folder Include="Entities\Story\" />
+  </ItemGroup>
+
+</Project>
