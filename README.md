@@ -1,6 +1,6 @@
 # StoryTeller
 
-StoryTeller is a web application for creating and chatting about stories. The solution contains an ASP.NET Core API and a React frontend. The API uses PostgreSQL with pgvector for persistence and an Ollama-compatible service for language model and embedding requests.
+StoryTeller is a web application for creating children stories. The solution contains an ASP.NET Core API and a React frontend. The API uses PostgreSQL with pgvector for persistence and an Ollama-compatible service for language model and embedding requests.
 
 ## Repository layout
 
