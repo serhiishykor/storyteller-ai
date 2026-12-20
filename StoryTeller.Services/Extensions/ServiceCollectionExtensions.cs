@@ -20,6 +20,7 @@ namespace StoryTeller.Extensions
             
             services.AddScoped<StoryDraftContext>();
             services.AddScoped<ITool, FindStoryByDateTool>();
+            services.AddScoped<ITool, FindStoryByQueryTool>();
             services.AddScoped<ITool, GetStoryTool>();
             services.AddScoped<ITool, AddStoryCharacterTool>();
             services.AddScoped<IStoryService, StoryService>();
