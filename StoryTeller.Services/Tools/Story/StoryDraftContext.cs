@@ -47,8 +47,6 @@ public sealed class StoryDraftContext
         }
 
         StoryId = story.Id;
-        Name = story.Name;
-        Description = story.Description;
         characterIds.UnionWith(story.CharacterIds);
     }
 
@@ -69,8 +67,6 @@ public sealed class StoryDraftContext
 
         characterIds.UnionWith(story.CharacterIds);
         StoryId = story.Id;
-        Name = story.Name;
-        Description = story.Description;
     }
 
     public bool AddCharacter(Guid characterId) => characterIds.Add(characterId);
