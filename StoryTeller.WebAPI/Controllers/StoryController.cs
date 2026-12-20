@@ -5,13 +5,14 @@ using StoryTeller.Models.Chat;
 using StoryTeller.Models.Story;
 using StoryTeller.Llm.Client;
 using StoryTeller.Services.Story;
+using StoryTeller.Services.Tools.Story;
 
 namespace StoryTeller.WebAPI.Controllers
 {
     [Authorize]
     [ApiController]
     [Route("api/stories")]
-    public class StoryController(IStoryService storyService, ILlmClient chatService, IStoryChatService storyChatService) : ControllerBase
+    public class StoryController(IStoryService storyService, ILlmClient chatService, IStoryChatService storyChatService, StoryDraftContext draftContext) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<StoryResponse>>> GetStories(CancellationToken cancellationToken)
@@ -81,11 +82,12 @@ namespace StoryTeller.WebAPI.Controllers
 
                 await foreach (var chunk in storyChatService.StreamAsync(
                     GetUserId(), conversationId, request.ChildId, request.CharacterIds,
-                    request.StoryTitle, request.Request, cancellationToken))
+                    request.StoryTitle, request.Request, request.StoryId, cancellationToken))
                 {
                     await WriteEventAsync(chunk, cancellationToken);
                 }
 
+                await WriteDraftAsync(draftContext.GetMetadata(), cancellationToken);
                 await WriteDoneAsync(cancellationToken);
                 return new EmptyResult();
             }
@@ -112,13 +114,23 @@ namespace StoryTeller.WebAPI.Controllers
             await Response.Body.FlushAsync(cancellationToken);
         }
 
+        private async Task WriteDraftAsync(StoryDraftMetadata metadata, CancellationToken cancellationToken)
+        {
+            var payload = System.Text.Json.JsonSerializer.Serialize(metadata, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            await Response.WriteAsync($"event: draft\ndata: {payload}\n\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+        }
+
         private async Task WriteDoneAsync(CancellationToken cancellationToken)
         {
             await Response.WriteAsync("event: done\n\n", cancellationToken);
             await Response.Body.FlushAsync(cancellationToken);
         }
 
-        private Guid GetUserId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        private Guid GetUserId()
+        {
+            return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        }
 
         private static StoryResponse ToResponse(Models.Entities.Story.Story story) => new(story.Id, story.ChildId, story.CharacterIds, story.Name, story.Description, story.GetContent(), story.CreatedAtUtc, story.UpdatedAtUtc);
     }

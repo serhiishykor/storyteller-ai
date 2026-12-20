@@ -1,4 +1,4 @@
-namespace StoryTeller.Services.Story
+﻿namespace StoryTeller.Services.Story
 {
     public interface IStoryChatService
     {
@@ -9,6 +9,7 @@ namespace StoryTeller.Services.Story
             IReadOnlyCollection<Guid> characterIds,
             string storyTitle,
             string request,
+            Guid? storyId = null,
             CancellationToken cancellationToken = default);
     }
 }

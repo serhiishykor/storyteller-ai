@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using StoryTeller.Database.Infrastructure;
 using StoryTeller.Llm.Embedding;
 using StoryTeller.Models.Entities.Character;
@@ -15,6 +15,9 @@ namespace StoryTeller.Services.Story
 
         public async Task<IReadOnlyList<Models.Entities.Story.Story>> GetByOwnerIdAsync(Guid ownerId, CancellationToken cancellationToken = default) =>
             await stories.AsQueryable().Include(x => x.Chunks).Where(x => x.OwnerId == ownerId).OrderByDescending(x => x.UpdatedAtUtc).ToListAsync(cancellationToken);
+
+        public async Task<IReadOnlyList<Models.Entities.Story.Story>> GetByOwnerAndChildIdAsync(Guid ownerId, Guid childId, CancellationToken cancellationToken = default) =>
+            await stories.AsQueryable().Where(x => x.OwnerId == ownerId && x.ChildId == childId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(cancellationToken);
 
         public async Task<Models.Entities.Story.Story> GetByIdAsync(Guid ownerId, Guid id, CancellationToken cancellationToken = default) =>
             await stories.AsQueryable().Include(x => x.Chunks).SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == ownerId, cancellationToken)

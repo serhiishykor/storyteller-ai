@@ -1,4 +1,4 @@
-import type { StoryChatRequest } from "../models/StoryChatRequest";
+﻿import type { StoryChatRequest } from "../models/StoryChatRequest";
 
 export type StoryProfile = {
   id: string;
@@ -12,6 +12,7 @@ export type StoryProfile = {
 };
 
 export type StoryInput = Omit<StoryProfile, "id" | "createdAtUtc" | "updatedAtUtc">;
+export type StoryDraftMetadata = Pick<StoryProfile, "childId" | "characterIds" | "name" | "description"> & { storyId: string | null };
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/stories${path}`, {
@@ -28,15 +29,16 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 async function stream(
   conversationId: string,
-  request: StoryChatRequest,
+  requestBody: StoryChatRequest,
   onChunk: (text: string) => void,
+  onDraftUpdate?: (metadata: StoryDraftMetadata) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch(`/api/stories/${conversationId}/stream`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
+    body: JSON.stringify(requestBody),
     signal,
   });
 
@@ -49,16 +51,15 @@ async function stream(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-
   const dispatch = (frame: string) => {
-    const dataLines = frame
-      .split(/\r\n|\r|\n/)
-      .filter(line => line.startsWith("data:"))
-      .map(line => line.slice(5).replace(/^ /, ""));
-
-    if (dataLines.length > 0) onChunk(dataLines.join("\n"));
+    const lines = frame.split(/\r\n|\r|\n/);
+    const eventName = lines.find(line => line.startsWith("event:"))?.slice(6).trim();
+    const data = lines.filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).replace(/^ /, "")).join("\n");
+    if (!data || eventName === "done") return;
+    if (eventName === "draft") onDraftUpdate?.(JSON.parse(data) as StoryDraftMetadata);
+    else onChunk(data);
   };
-
   const processFrames = () => {
     let separator = /\r?\n\r?\n/.exec(buffer);
     while (separator?.index !== undefined) {
@@ -74,17 +75,16 @@ async function stream(
     buffer += decoder.decode(value, { stream: true });
     processFrames();
   }
-
   buffer += decoder.decode();
   if (buffer) dispatch(buffer);
-    }
+}
 
 const StoryService = {
   getAll: () => request<StoryProfile[]>(""),
   get: (id: string) => request<StoryProfile>(`/${id}`),
   create: (story: StoryInput) => request<StoryProfile>("", { method: "POST", body: JSON.stringify(story) }),
   update: (id: string, story: StoryInput) => request<StoryProfile>(`/${id}`, { method: "PUT", body: JSON.stringify(story) }),
-  stream: (id: string, request: StoryChatRequest, onChunk: (text: string) => void, signal?: AbortSignal) => stream(id, request, onChunk, signal)
+  stream: (id: string, requestBody: StoryChatRequest, onChunk: (text: string) => void, onDraftUpdate?: (metadata: StoryDraftMetadata) => void, signal?: AbortSignal) => stream(id, requestBody, onChunk, onDraftUpdate, signal),
 };
 
 export default StoryService;

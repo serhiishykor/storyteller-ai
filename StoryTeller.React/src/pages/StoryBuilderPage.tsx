@@ -1,11 +1,11 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, LoaderCircle, MessageCircle, Save, Send, Sparkles } from "lucide-react";
+﻿import { ArrowLeft, BookOpen, Check, ChevronDown, LoaderCircle, MessageCircle, Save, Send, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ChildService, { type ChildProfile } from "../services/ChildService";
 import CharacterService, { type CharacterProfile } from "../services/CharacterService";
 import type { ChatMessage } from "../models/ChatMessage";
-import StoryService, { type StoryInput } from "../services/StoryService";
+import StoryService, { type StoryDraftMetadata, type StoryInput } from "../services/StoryService";
 import MarkdownContent from "../components/MarkdownContent";
 
 const fieldClass = "mt-1 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100";
@@ -17,6 +17,7 @@ export default function StoryBuilderPage() {
   const [characters, setCharacters] = useState<CharacterProfile[]>([]);
   const [childId, setChildId] = useState("");
   const [characterIds, setCharacterIds] = useState<string[]>([]);
+  const [selectedStoryId, setSelectedStoryId] = useState<string | null>(id ?? null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [content, setContent] = useState("");
@@ -40,6 +41,7 @@ export default function StoryBuilderPage() {
         setChildren(loadedChildren);
         setCharacters(loadedCharacters);
         if (story) {
+          setSelectedStoryId(story.id);
           setChildId(story.childId);
           setCharacterIds(story.characterIds);
           setName(story.name);
@@ -51,9 +53,17 @@ export default function StoryBuilderPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const applyDraftMetadata = (metadata: StoryDraftMetadata) => {
+    setSelectedStoryId(metadata.storyId);
+    setChildId(metadata.childId);
+    setCharacterIds([...metadata.characterIds]);
+    if (metadata.name) setName(metadata.name);
+    if (metadata.storyId) setDescription(metadata.description);
+  };
+
   const handleGenerate = async () => {
-    if (!childId || !name.trim()) {
-      setError("Choose a child and enter a story name before generating.");
+    if (!childId) {
+      setError("Choose a child before generating.");
       return;
     }
     setError(""); setNotice(""); setGenerating(true);
@@ -63,10 +73,10 @@ export default function StoryBuilderPage() {
     setContent("");
     setMessages([]);
     try {
-      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), request }, chunk => {
+      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, chunk => {
         responseText += chunk;
         setContent(responseText);
-      });
+      }, applyDraftMetadata);
       if (!responseText.trim()) throw new Error("The assistant returned an empty story.");
       setContent(responseText.trim());
       setNotice("Story generated. Review it and save when ready.");
@@ -86,12 +96,14 @@ export default function StoryBuilderPage() {
     setSaving(true); setError(""); setNotice("");
     const story: StoryInput = { childId, characterIds, name: name.trim(), description, content };
     try {
-      if (id) {
-        await StoryService.update(id, story);
+      if (selectedStoryId) {
+        await StoryService.update(selectedStoryId, story);
         setNotice("Story saved. You can continue working on it any time.");
+        if (id !== selectedStoryId) navigate(`/stories/${selectedStoryId}/edit`, { replace: true });
       } else {
         const saved = await StoryService.create(story);
         setNotice("Story saved. You can continue working on it any time.");
+        setSelectedStoryId(saved.id);
         navigate(`/stories/${saved.id}/edit`, { replace: true });
       }
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to save the story."); }
@@ -109,10 +121,10 @@ export default function StoryBuilderPage() {
     let responseText = "";
     const request = `Current story:\n${content}\n\nRequested change: ${prompt}`;
     try {
-      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), request }, chunk => {
+      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, chunk => {
         responseText += chunk;
         setMessages(previous => previous.map(message => message.id === assistantMessage.id ? { ...message, content: responseText } : message));
-      });
+      }, applyDraftMetadata);
       if (responseText.trim()) setContent(responseText.trim());
       else throw new Error("The assistant returned an empty response.");
     } catch (err) {
@@ -120,8 +132,7 @@ export default function StoryBuilderPage() {
       setError(err instanceof Error ? err.message : "Unable to reach the story assistant.");
     } finally { setChatting(false); }
   };
-
-  if (loading) return <div className="mx-auto max-w-5xl px-6 py-12 text-gray-500">Loading story builder…</div>;
+  if (loading) return <div className="mx-auto max-w-5xl px-6 py-12 text-gray-500">Loading story builderвЂ¦</div>;
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
@@ -145,15 +156,15 @@ export default function StoryBuilderPage() {
             </div>
           </details>
         </div>
-        <div className="mt-5"><div className="flex items-center justify-between"><label htmlFor="story-description" className="text-sm font-medium text-gray-700">Story description</label><span className="text-xs text-gray-400">{description.length}/4000</span></div><textarea id="story-description" maxLength={4000} rows={5} value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the kind of adventure, mood, or lesson you want in the story…" className={`${fieldClass} resize-y`} /></div>
-        <div className="mt-6 flex flex-wrap justify-end gap-3 border-t pt-5"><Link to="/stories" className="rounded-xl border px-5 py-3 text-gray-600 hover:bg-gray-50">Cancel</Link><button type="button" onClick={handleGenerate} disabled={generating || !children.length} className="inline-flex items-center gap-2 rounded-xl bg-purple-100 px-5 py-3 font-medium text-purple-800 hover:bg-purple-200 disabled:opacity-60">{generating ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}{generating ? "Generating…" : "Generate story"}</button>{content && <button type="button" onClick={handleSave} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700 disabled:opacity-60">{saving ? <LoaderCircle size={18} className="animate-spin" /> : <Save size={18} />}{saving ? "Saving…" : "Save story"}</button>}</div>
+        <div className="mt-5"><div className="flex items-center justify-between"><label htmlFor="story-description" className="text-sm font-medium text-gray-700">Story description</label><span className="text-xs text-gray-400">{description.length}/4000</span></div><textarea id="story-description" maxLength={4000} rows={5} value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the kind of adventure, mood, or lesson you want in the storyвЂ¦" className={`${fieldClass} resize-y`} /></div>
+        <div className="mt-6 flex flex-wrap justify-end gap-3 border-t pt-5"><Link to="/stories" className="rounded-xl border px-5 py-3 text-gray-600 hover:bg-gray-50">Cancel</Link><button type="button" onClick={handleGenerate} disabled={generating || !children.length} className="inline-flex items-center gap-2 rounded-xl bg-purple-100 px-5 py-3 font-medium text-purple-800 hover:bg-purple-200 disabled:opacity-60">{generating ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}{generating ? "GeneratingвЂ¦" : "Generate story"}</button>{content && <button type="button" onClick={handleSave} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700 disabled:opacity-60">{saving ? <LoaderCircle size={18} className="animate-spin" /> : <Save size={18} />}{saving ? "SavingвЂ¦" : "Save story"}</button>}</div>
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</p>}
       </motion.section>
 
       {content && <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl bg-white p-6 shadow-sm md:p-8"><h2 className="text-xl font-bold">{name || "Your story"}</h2><p className="mt-1 text-sm text-gray-500">A draft for {children.find(child => child.id === childId)?.name ?? "your child"}</p><MarkdownContent className="mt-5 text-gray-700">{content}</MarkdownContent><p className="mt-6 border-t pt-4 text-xs text-gray-400">Story draft</p></motion.section>
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[24rem] flex-col rounded-3xl bg-white p-6 shadow-sm md:p-7"><div className="flex items-center gap-3 border-b pb-4"><div className="rounded-lg bg-purple-100 p-2 text-purple-700"><MessageCircle size={19} /></div><div><h2 className="font-semibold">Story assistant</h2><p className="text-xs text-gray-500">Ask for a change to the story</p></div></div><div role="log" aria-label="Story assistant conversation" aria-live="polite" aria-busy={chatting} className="max-h-[36rem] min-h-64 flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 ? <p className="rounded-xl bg-purple-50 p-4 text-sm leading-6 text-purple-900">Try “Make the ending funnier” or “Add a friendly dragon to the middle.” The assistant will return a revised story draft.</p> : messages.map(message => <div key={message.id} className={`max-w-[90%] break-words rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-purple-600 text-white" : "bg-gray-100 text-gray-700"}`}>{message.role === "assistant" && message.content ? <MarkdownContent className="[&_p]:mb-3 [&_p:last-child]:mb-0">{message.content}</MarkdownContent> : message.content || (chatting ? <span className="inline-flex items-center gap-2 text-gray-500"><LoaderCircle size={14} className="animate-spin" /> Thinking…</span> : "")}</div>)}<div ref={chatEndRef} /></div><form onSubmit={handleChat} className="flex gap-2 border-t pt-4"><input value={chatPrompt} onChange={event => setChatPrompt(event.target.value)} disabled={chatting} placeholder="How should we change it?" className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-purple-500" /><button disabled={chatting || !chatPrompt.trim()} aria-label="Send revision request" className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 text-white hover:bg-purple-700 disabled:opacity-50">{chatting ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button></form><p className="mt-2 text-xs text-gray-400">The response streams as Markdown. Save the story after revisions to continue it later.</p></motion.section>
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[24rem] flex-col rounded-3xl bg-white p-6 shadow-sm md:p-7"><div className="flex items-center gap-3 border-b pb-4"><div className="rounded-lg bg-purple-100 p-2 text-purple-700"><MessageCircle size={19} /></div><div><h2 className="font-semibold">Story assistant</h2><p className="text-xs text-gray-500">Ask for a change to the story</p></div></div><div role="log" aria-label="Story assistant conversation" aria-live="polite" aria-busy={chatting} className="max-h-[36rem] min-h-64 flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 ? <p className="rounded-xl bg-purple-50 p-4 text-sm leading-6 text-purple-900">Try вЂњMake the ending funnierвЂќ or вЂњAdd a friendly dragon to the middle.вЂќ The assistant will return a revised story draft.</p> : messages.map(message => <div key={message.id} className={`max-w-[90%] break-words rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-purple-600 text-white" : "bg-gray-100 text-gray-700"}`}>{message.role === "assistant" && message.content ? <MarkdownContent className="[&_p]:mb-3 [&_p:last-child]:mb-0">{message.content}</MarkdownContent> : message.content || (chatting ? <span className="inline-flex items-center gap-2 text-gray-500"><LoaderCircle size={14} className="animate-spin" /> ThinkingвЂ¦</span> : "")}</div>)}<div ref={chatEndRef} /></div><form onSubmit={handleChat} className="flex gap-2 border-t pt-4"><input value={chatPrompt} onChange={event => setChatPrompt(event.target.value)} disabled={chatting} placeholder="How should we change it?" className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-purple-500" /><button disabled={chatting || !chatPrompt.trim()} aria-label="Send revision request" className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 text-white hover:bg-purple-700 disabled:opacity-50">{chatting ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button></form><p className="mt-2 text-xs text-gray-400">The response streams as Markdown. Save the story after revisions to continue it later.</p></motion.section>
       </div>}
     </div>
   );

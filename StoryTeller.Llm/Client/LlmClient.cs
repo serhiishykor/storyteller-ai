@@ -23,6 +23,7 @@ internal sealed class LlmClient(
         Guid conversationId,
         string prompt,
         string? systemPrompt = null,
+        bool enableTools = false,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var conversationsRepo = unitOfWork.Repository<Models.Entities.Chat.Conversation>();
@@ -57,7 +58,7 @@ internal sealed class LlmClient(
         }
         var requestMessages = messages.Select(ToMessageParam).ToList();
         requestMessages.Add(new UserMessageParam { Content = prompt });
-        var definitions = toolsRepository.GetDefinitions().Select(ToAnthropicTool).ToList();
+        var definitions = enableTools ? toolsRepository.GetDefinitions().Select(ToAnthropicTool).ToList() : [];
 
         if (definitions.Count == 0)
         {

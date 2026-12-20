@@ -1,4 +1,4 @@
-﻿# Repository Guidelines
+# Repository Guidelines
 
 ## Project Structure & Module Organization
 
@@ -20,7 +20,7 @@ There is no configured test command yet; add and document one when introducing a
 
 ## Coding Style & Naming Conventions
 
-Follow the existing language conventions: C# types and public members use `PascalCase`; locals and parameters use `camelCase`. Keep backend code organized by responsibility within the existing projects and folders. Frontend components and pages use `.tsx` files with `PascalCase` names (for example, `StoriesPage.tsx`); utilities and services use `.ts` files. Use two spaces for TypeScript indentation, keep imports explicit, and run `npm run lint` before submitting frontend changes. Preserve the existing nullable and implicit-using settings in .NET projects. Use singular names for DTOs, Service and Controller naming e.g. `UserController`, not `UsersController`.
+Follow the existing language conventions: C# types and public members use `PascalCase`; locals and parameters use `camelCase`. Keep backend code organized by responsibility within the existing projects and folders. Frontend components and pages use `.tsx` files with `PascalCase` names (for example, `StoriesPage.tsx`); utilities and services use `.ts` files. Use two spaces for TypeScript indentation, keep imports explicit, and run `npm run lint` before submitting frontend changes. Preserve the existing nullable and implicit-using settings in .NET projects. Use singular names for DTOs, Service and Controller naming e.g. `UserController`, not `UsersController`. Commit messages use `<type>(<scope>): <short description>`; use `feat` for features and `fix` for bug fixes.
 
 ## Project folders guidance
 
@@ -30,6 +30,8 @@ Follow the existing language conventions: C# types and public members use `Pasca
 - Services should be stored in the `StoryTeller.Services\<FeatureName>` folders, separated by features e.g. `Family`, `Story`, `LLM`.
 - All DB and Services implementations should be added to the DI container only using the extension methods from the `Extensions\ServiceCollectionExtensions.cs` file. Keep the same behavior and folder structure for all projects.
 - Add explicit folder entries to the Models and Services projects for newly created Feature folders, so the they appear in Solution Explorer after the projects refresh.
+- Keep provider-neutral tool infrastructure (`ITool`, `ToolDefinition`, `ToolCall`, and `ToolsRepository`) in `StoryTeller.Llm\Tools`. Put concrete application tool implementations in `StoryTeller.Services\Tools\<FeatureName>` using the `StoryTeller.Services.Tools.<FeatureName>` namespace.
+- Register concrete tools and their Services dependencies through `StoryTeller.Services\Extensions\ServiceCollectionExtensions.cs`; do not add feature-specific tools to the LLM project.
 
 ## Security & Configuration Tips
 

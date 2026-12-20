@@ -10,6 +10,9 @@
     <Folder Include="Family\" />
     <Folder Include="Character\" />
     <Folder Include="Story\" />
+    <Folder Include="Tools\" />
+    <Folder Include="Tools\Story\" />
+    <Folder Include="Security\" />
   </ItemGroup>
 
   <ItemGroup>
