@@ -13,7 +13,7 @@ public sealed class FindStoryByQueryTool(
     private static readonly ToolDefinition ToolDefinition = new()
     {
         Name = "find_story_by_query",
-        Description = "Find saved stories for the currently selected child by a remembered title, plot, character, or other story detail. Returns matching story IDs and snippets. If multiple stories match, ask the user which one they mean before loading it.",
+        Description = "Find saved stories for the currently selected child by a remembered title, plot, character, or other story detail. Returns matching story IDs and snippets. If exactly one story matches the user's request, call continue_saved_story with its ID; if several match, ask which one they mean.",
         Parameters = JsonDocument.Parse("""{"type":"object","properties":{"query":{"type":"string","description":"A title, plot description, character name, or other remembered detail from the story"}},"required":["query"],"additionalProperties":false}""").RootElement.Clone()
     };
 

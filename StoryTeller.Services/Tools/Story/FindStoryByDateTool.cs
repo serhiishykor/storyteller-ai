@@ -14,7 +14,7 @@ public sealed class FindStoryByDateTool(
     private static readonly ToolDefinition ToolDefinition = new()
     {
         Name = "find_story_by_date",
-        Description = "Find saved stories created on a calendar date for the currently selected child. Use an ISO date (YYYY-MM-DD). If multiple stories match, ask the user which one they mean before retrieving it.",
+        Description = "Find saved stories created on a calendar date for the currently selected child. Use an ISO date (YYYY-MM-DD). If exactly one story matches the user's request, call continue_saved_story with its ID; if several match, ask which one they mean.",
         Parameters = JsonDocument.Parse("""{"type":"object","properties":{"date":{"type":"string","format":"date","description":"Creation date in YYYY-MM-DD format, interpreted as UTC"},"titleContains":{"type":"string","description":"Optional title text to narrow matches"}},"required":["date"],"additionalProperties":false}""").RootElement.Clone()
     };
 
