@@ -67,12 +67,7 @@ public sealed class StoryDraftContext
             throw new ArgumentException("The selected story does not belong to the active child profile.", nameof(story));
         }
 
-        if (StoryId != story.Id)
-        {
-            characterIds.Clear();
-            characterIds.UnionWith(story.CharacterIds);
-        }
-
+        characterIds.UnionWith(story.CharacterIds);
         StoryId = story.Id;
         Name = story.Name;
         Description = story.Description;

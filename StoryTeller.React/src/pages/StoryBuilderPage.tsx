@@ -58,11 +58,14 @@ export default function StoryBuilderPage() {
   };
 
   const applyDraftMetadata = (metadata: StoryDraftMetadata) => {
+    const continuingSameStory = metadata.storyId !== null && metadata.storyId === selectedStoryId;
     setSelectedStoryId(metadata.storyId);
     setChildId(metadata.childId);
-    setCharacterIds([...metadata.characterIds]);
-    if (metadata.name) setName(metadata.name);
-    if (metadata.storyId) setDescription(metadata.description);
+    setCharacterIds(previous => [...new Set([...previous, ...metadata.characterIds])]);
+    if (!continuingSameStory) {
+      if (metadata.name) setName(metadata.name);
+      if (metadata.storyId) setDescription(metadata.description);
+    }
   };
 
   const handleGenerate = async () => {
