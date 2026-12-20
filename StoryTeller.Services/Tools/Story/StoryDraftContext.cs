@@ -49,6 +49,7 @@ public sealed class StoryDraftContext
         StoryId = story.Id;
         Name = story.Name;
         Description = story.Description;
+        characterIds.UnionWith(story.CharacterIds);
     }
 
     public void EnsureOwner(Guid ownerId)

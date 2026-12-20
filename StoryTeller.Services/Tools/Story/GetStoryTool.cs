@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using StoryTeller.Llm.Tools;
+using StoryTeller.Services.Character;
 using StoryTeller.Services.Security;
 using StoryTeller.Services.Story;
 
@@ -8,6 +9,7 @@ namespace StoryTeller.Services.Tools.Story;
 public sealed class GetStoryTool(
     ICurrentUserService currentUser,
     IStoryService storyService,
+    ICharacterService characterService,
     StoryDraftContext draftContext) : ITool
 {
     private static readonly ToolDefinition ToolDefinition = new()
@@ -43,6 +45,11 @@ public sealed class GetStoryTool(
         draftContext.LoadStory(story);
         draftContext.MarkDraftResponse();
         draftContext.AddToolMessage($"Loaded “{story.Name}” into the story draft.");
+        var allCharacters = await characterService.GetByOwnerIdAsync(ownerId, cancellationToken);
+        var storyCharacters = allCharacters
+            .Where(character => story.CharacterIds.Contains(character.Id))
+            .Select(character => new { character.Id, character.Name, character.Type, character.Description })
+            .ToArray();
         return JsonSerializer.Serialize(new
         {
             story.Id,
@@ -50,6 +57,7 @@ public sealed class GetStoryTool(
             story.Description,
             story.CreatedAtUtc,
             story.CharacterIds,
+            characters = storyCharacters,
             content = story.GetContent()
         });
     }
