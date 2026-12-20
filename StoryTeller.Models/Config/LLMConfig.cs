@@ -10,6 +10,8 @@
 
         public int MaxTokens { get; set; }
 
+        public int MaxToolRounds { get; set; } = 10;
+
         public EmbeddingConfig Embeddings { get; set; } = new();
     }
 

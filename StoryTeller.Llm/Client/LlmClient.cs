@@ -17,8 +17,6 @@ internal sealed class LlmClient(
     IUnitOfWork unitOfWork,
     ToolsRepository toolsRepository) : ILlmClient
 {
-    private const int MaxToolRounds = 10;
-
     public async IAsyncEnumerable<string> StreamAsync(
         Guid conversationId,
         string prompt,
@@ -151,9 +149,9 @@ internal sealed class LlmClient(
                 yield break;
             }
 
-            if (++toolRound > MaxToolRounds)
+            if (++toolRound > options.Value.MaxToolRounds)
             {
-                throw new InvalidOperationException($"The model requested tools more than {MaxToolRounds} times in one response.");
+                throw new InvalidOperationException($"The model requested tools more than {options.Value.MaxToolRounds} times in one response.");
             }
 
             await messagesRepo.AddAsync(new()
