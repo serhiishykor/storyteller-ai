@@ -29,6 +29,8 @@ public sealed class AddStoryCharacterTool(
         var name = arguments.GetProperty("name").GetString()?.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
+            draftContext.MarkConversationResponse();
+            draftContext.AddToolMessage("I need the name of the character you want to add.");
             return JsonSerializer.Serialize(new { status = "name_required" });
         }
 
@@ -41,6 +43,10 @@ public sealed class AddStoryCharacterTool(
             var candidates = matches.Length > 1
                 ? matches
                 : characters.Where(character => character.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            draftContext.MarkConversationResponse();
+            draftContext.AddToolMessage(candidates.Length == 0
+                ? $"I could not find “{name}” in the character library."
+                : $"I found multiple characters matching “{name}”. I will ask which one the user means.");
             return JsonSerializer.Serialize(new
             {
                 status = candidates.Length == 0 ? "not_found" : "ambiguous",
@@ -50,6 +56,10 @@ public sealed class AddStoryCharacterTool(
 
         var selected = matches[0];
         var added = draftContext.AddCharacter(selected.Id);
+        draftContext.MarkDraftResponse();
+        draftContext.AddToolMessage(added
+            ? $"Added “{selected.Name}” to the story draft."
+            : $"“{selected.Name}” is already in the story draft.");
         return JsonSerializer.Serialize(new
         {
             status = added ? "added" : "already_selected",

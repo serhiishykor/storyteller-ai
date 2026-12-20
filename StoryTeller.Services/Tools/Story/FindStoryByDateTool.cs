@@ -29,6 +29,8 @@ public sealed class FindStoryByDateTool(
         var dateText = arguments.GetProperty("date").GetString();
         if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
         {
+            draftContext.MarkConversationResponse();
+            draftContext.AddToolMessage("I could not interpret the requested story date.");
             return JsonSerializer.Serialize(new { status = "invalid_date" });
         }
 
@@ -40,6 +42,14 @@ public sealed class FindStoryByDateTool(
             .Select(story => new { story.Id, story.Name, story.CreatedAtUtc })
             .ToArray();
 
+        draftContext.MarkConversationResponse();
+        var message = matches.Length switch
+        {
+            0 => $"I could not find a saved story created on {date:yyyy-MM-dd}.",
+            1 => $"Found one saved story created on {date:yyyy-MM-dd}: {matches[0].Name}.",
+            _ => $"Found several saved stories created on {date:yyyy-MM-dd}: {string.Join(", ", matches.Select(story => story.Name))}."
+        };
+        draftContext.AddToolMessage(message);
         return JsonSerializer.Serialize(new
         {
             status = matches.Length == 0 ? "not_found" : matches.Length == 1 ? "one_match" : "multiple_matches",

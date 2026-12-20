@@ -12,6 +12,7 @@ public sealed record StoryDraftMetadata(
 public sealed class StoryDraftContext
 {
     private readonly HashSet<Guid> characterIds = [];
+    private readonly List<string> toolMessages = [];
 
     public Guid OwnerId { get; private set; }
     public Guid ChildId { get; private set; }
@@ -19,6 +20,8 @@ public sealed class StoryDraftContext
     public string Name { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public bool IsInitialized { get; private set; }
+    public bool ResponseIsDraft { get; private set; } = true;
+    public IReadOnlyList<string> ToolMessages => toolMessages;
 
     public void Initialize(Guid ownerId, Guid childId, string name, IEnumerable<Guid> selectedCharacterIds, StoryEntity? story)
     {
@@ -30,6 +33,8 @@ public sealed class StoryDraftContext
         characterIds.Clear();
         characterIds.UnionWith(selectedCharacterIds);
         IsInitialized = true;
+        ResponseIsDraft = true;
+        toolMessages.Clear();
 
         if (story is null)
         {
@@ -73,6 +78,12 @@ public sealed class StoryDraftContext
     }
 
     public bool AddCharacter(Guid characterId) => characterIds.Add(characterId);
+
+    public void AddToolMessage(string message) => toolMessages.Add(message);
+
+    public void MarkConversationResponse() => ResponseIsDraft = false;
+
+    public void MarkDraftResponse() => ResponseIsDraft = true;
 
     public StoryDraftMetadata GetMetadata() => new(ChildId, StoryId, Name, Description, characterIds.ToArray());
 }

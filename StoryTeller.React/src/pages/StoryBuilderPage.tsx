@@ -53,6 +53,10 @@ export default function StoryBuilderPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const appendAssistantMessage = (content: string) => {
+    setMessages(previous => [...previous, { id: crypto.randomUUID(), role: "assistant", content }]);
+  };
+
   const applyDraftMetadata = (metadata: StoryDraftMetadata) => {
     setSelectedStoryId(metadata.storyId);
     setChildId(metadata.childId);
@@ -70,16 +74,27 @@ export default function StoryBuilderPage() {
     const previousContent = content;
     const request = description.trim() || "Create a delightful adventure inspired by the child's profile and selected characters.";
     let responseText = "";
-    setContent("");
+    let receivedAssistantMessage = false;
     setMessages([]);
     try {
-      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, chunk => {
-        responseText += chunk;
-        setContent(responseText);
-      }, applyDraftMetadata);
-      if (!responseText.trim()) throw new Error("The assistant returned an empty story.");
-      setContent(responseText.trim());
-      setNotice("Story generated. Review it and save when ready.");
+      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, {
+        onChunk: chunk => {
+          responseText += chunk;
+          setContent(responseText);
+        },
+        onDraftUpdate: applyDraftMetadata,
+        onToolMessage: appendAssistantMessage,
+        onAssistantMessage: message => {
+          receivedAssistantMessage = true;
+          appendAssistantMessage(message);
+        },
+      });
+      if (responseText.trim()) {
+        setContent(responseText.trim());
+        setNotice("Story generated. Review it and save when ready.");
+      } else if (!receivedAssistantMessage) {
+        throw new Error("The assistant returned no response.");
+      }
     } catch (err) {
       setContent(previousContent);
       setError(err instanceof Error ? err.message : "Unable to generate the story.");
@@ -119,14 +134,29 @@ export default function StoryBuilderPage() {
     const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: "" };
     setMessages(previous => [...previous, userMessage, assistantMessage]);
     let responseText = "";
+    let receivedAssistantMessage = false;
     const request = `Current story:\n${content}\n\nRequested change: ${prompt}`;
+    const setAssistantText = (text: string) => setMessages(previous => previous.map(message => message.id === assistantMessage.id ? { ...message, content: text } : message));
     try {
-      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, chunk => {
-        responseText += chunk;
-        setMessages(previous => previous.map(message => message.id === assistantMessage.id ? { ...message, content: responseText } : message));
-      }, applyDraftMetadata);
+      await StoryService.stream(conversationId, { childId, characterIds, storyTitle: name.trim(), storyId: selectedStoryId ?? undefined, request }, {
+        onChunk: chunk => {
+          responseText += chunk;
+          setAssistantText(responseText);
+        },
+        onDraftUpdate: applyDraftMetadata,
+        onToolMessage: message => setMessages(previous => {
+          const assistantIndex = previous.findIndex(item => item.id === assistantMessage.id);
+          const next = [...previous];
+          next.splice(assistantIndex < 0 ? next.length : assistantIndex, 0, { id: crypto.randomUUID(), role: "assistant", content: message });
+          return next;
+        }),
+        onAssistantMessage: message => {
+          receivedAssistantMessage = true;
+          setAssistantText(message);
+        },
+      });
       if (responseText.trim()) setContent(responseText.trim());
-      else throw new Error("The assistant returned an empty response.");
+      else if (!receivedAssistantMessage) throw new Error("The assistant returned an empty response.");
     } catch (err) {
       setMessages(previous => previous.filter(message => message.id !== assistantMessage.id));
       setError(err instanceof Error ? err.message : "Unable to reach the story assistant.");
@@ -162,10 +192,12 @@ export default function StoryBuilderPage() {
         {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</p>}
       </motion.section>
 
-      {content && <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl bg-white p-6 shadow-sm md:p-8"><h2 className="text-xl font-bold">{name || "Your story"}</h2><p className="mt-1 text-sm text-gray-500">A draft for {children.find(child => child.id === childId)?.name ?? "your child"}</p><MarkdownContent className="mt-5 text-gray-700">{content}</MarkdownContent><p className="mt-6 border-t pt-4 text-xs text-gray-400">Story draft</p></motion.section>
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[24rem] flex-col rounded-3xl bg-white p-6 shadow-sm md:p-7"><div className="flex items-center gap-3 border-b pb-4"><div className="rounded-lg bg-purple-100 p-2 text-purple-700"><MessageCircle size={19} /></div><div><h2 className="font-semibold">Story assistant</h2><p className="text-xs text-gray-500">Ask for a change to the story</p></div></div><div role="log" aria-label="Story assistant conversation" aria-live="polite" aria-busy={chatting} className="max-h-[36rem] min-h-64 flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 ? <p className="rounded-xl bg-purple-50 p-4 text-sm leading-6 text-purple-900">Try “Make the ending funnier” or “Add a friendly dragon to the middle.” The assistant will return a revised story draft.</p> : messages.map(message => <div key={message.id} className={`max-w-[90%] break-words rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-purple-600 text-white" : "bg-gray-100 text-gray-700"}`}>{message.role === "assistant" && message.content ? <MarkdownContent className="[&_p]:mb-3 [&_p:last-child]:mb-0">{message.content}</MarkdownContent> : message.content || (chatting ? <span className="inline-flex items-center gap-2 text-gray-500"><LoaderCircle size={14} className="animate-spin" /> Thinking…</span> : "")}</div>)}<div ref={chatEndRef} /></div><form onSubmit={handleChat} className="flex gap-2 border-t pt-4"><input value={chatPrompt} onChange={event => setChatPrompt(event.target.value)} disabled={chatting} placeholder="How should we change it?" className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-purple-500" /><button disabled={chatting || !chatPrompt.trim()} aria-label="Send revision request" className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 text-white hover:bg-purple-700 disabled:opacity-50">{chatting ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button></form><p className="mt-2 text-xs text-gray-400">The response streams as Markdown. Save the story after revisions to continue it later.</p></motion.section>
-      </div>}
+      {(content || messages.length > 0) && (
+        <div className={`mt-6 grid gap-6 ${content ? "lg:grid-cols-[1.1fr_.9fr]" : "grid-cols-1"}`}>
+          {content && <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl bg-white p-6 shadow-sm md:p-8"><h2 className="text-xl font-bold">{name || "Your story"}</h2><p className="mt-1 text-sm text-gray-500">A draft for {children.find(child => child.id === childId)?.name ?? "your child"}</p><MarkdownContent className="mt-5 text-gray-700">{content}</MarkdownContent><p className="mt-6 border-t pt-4 text-xs text-gray-400">Story draft</p></motion.section>}
+          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[24rem] flex-col rounded-3xl bg-white p-6 shadow-sm md:p-7"><div className="flex items-center gap-3 border-b pb-4"><div className="rounded-lg bg-purple-100 p-2 text-purple-700"><MessageCircle size={19} /></div><div><h2 className="font-semibold">Story assistant</h2><p className="text-xs text-gray-500">Ask for a change to the story</p></div></div><div role="log" aria-label="Story assistant conversation" aria-live="polite" aria-busy={chatting || generating} className="max-h-[36rem] min-h-64 flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 ? <p className="rounded-xl bg-purple-50 p-4 text-sm leading-6 text-purple-900">Try &ldquo;Make the ending funnier&rdquo; or &ldquo;Add a friendly dragon to the middle.&rdquo; The assistant will return a revised story draft.</p> : messages.map(message => <div key={message.id} className={`max-w-[90%] break-words rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-purple-600 text-white" : "bg-gray-100 text-gray-700"}`}>{message.role === "assistant" && message.content ? <MarkdownContent className="[&_p]:mb-3 [&_p:last-child]:mb-0">{message.content}</MarkdownContent> : message.content || (chatting || generating ? <span className="inline-flex items-center gap-2 text-gray-500"><LoaderCircle size={14} className="animate-spin" /> Thinking...</span> : "")}</div>)}<div ref={chatEndRef} /></div><form onSubmit={handleChat} className="flex gap-2 border-t pt-4"><input value={chatPrompt} onChange={event => setChatPrompt(event.target.value)} disabled={chatting || generating} placeholder="How should we change it?" className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-purple-500" /><button disabled={chatting || generating || !chatPrompt.trim()} aria-label="Send revision request" className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 text-white hover:bg-purple-700 disabled:opacity-50">{chatting || generating ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button></form><p className="mt-2 text-xs text-gray-400">Story text appears in the draft. Tool updates and questions appear here.</p></motion.section>
+        </div>
+      )}
     </div>
   );
 }

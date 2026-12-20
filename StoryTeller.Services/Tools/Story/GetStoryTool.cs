@@ -27,16 +27,22 @@ public sealed class GetStoryTool(
         draftContext.EnsureOwner(ownerId);
         if (!Guid.TryParse(arguments.GetProperty("storyId").GetString(), out var storyId))
         {
+            draftContext.MarkConversationResponse();
+            draftContext.AddToolMessage("I could not identify that saved story.");
             return JsonSerializer.Serialize(new { status = "invalid_story_id" });
         }
 
         var story = await storyService.GetByIdAsync(ownerId, storyId, cancellationToken);
         if (story.ChildId != draftContext.ChildId)
         {
+            draftContext.MarkConversationResponse();
+            draftContext.AddToolMessage("That story is not available for the currently selected child.");
             return JsonSerializer.Serialize(new { status = "wrong_child" });
         }
 
         draftContext.LoadStory(story);
+        draftContext.MarkDraftResponse();
+        draftContext.AddToolMessage($"Loaded “{story.Name}” into the story draft.");
         return JsonSerializer.Serialize(new
         {
             story.Id,

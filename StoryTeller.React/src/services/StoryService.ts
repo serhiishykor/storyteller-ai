@@ -13,6 +13,12 @@ export type StoryProfile = {
 
 export type StoryInput = Omit<StoryProfile, "id" | "createdAtUtc" | "updatedAtUtc">;
 export type StoryDraftMetadata = Pick<StoryProfile, "childId" | "characterIds" | "name" | "description"> & { storyId: string | null };
+export type StoryStreamCallbacks = {
+  onChunk: (text: string) => void;
+  onDraftUpdate?: (metadata: StoryDraftMetadata) => void;
+  onToolMessage?: (message: string) => void;
+  onAssistantMessage?: (message: string) => void;
+};
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/stories${path}`, {
@@ -30,8 +36,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 async function stream(
   conversationId: string,
   requestBody: StoryChatRequest,
-  onChunk: (text: string) => void,
-  onDraftUpdate?: (metadata: StoryDraftMetadata) => void,
+  callbacks: StoryStreamCallbacks,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch(`/api/stories/${conversationId}/stream`, {
@@ -57,8 +62,11 @@ async function stream(
     const data = lines.filter(line => line.startsWith("data:"))
       .map(line => line.slice(5).replace(/^ /, "")).join("\n");
     if (!data || eventName === "done") return;
-    if (eventName === "draft") onDraftUpdate?.(JSON.parse(data) as StoryDraftMetadata);
-    else onChunk(data);
+
+    if (eventName === "draft") callbacks.onDraftUpdate?.(JSON.parse(data) as StoryDraftMetadata);
+    else if (eventName === "tool") callbacks.onToolMessage?.(JSON.parse(data) as string);
+    else if (eventName === "assistant") callbacks.onAssistantMessage?.(JSON.parse(data) as string);
+    else callbacks.onChunk(data);
   };
   const processFrames = () => {
     let separator = /\r?\n\r?\n/.exec(buffer);
@@ -84,7 +92,7 @@ const StoryService = {
   get: (id: string) => request<StoryProfile>(`/${id}`),
   create: (story: StoryInput) => request<StoryProfile>("", { method: "POST", body: JSON.stringify(story) }),
   update: (id: string, story: StoryInput) => request<StoryProfile>(`/${id}`, { method: "PUT", body: JSON.stringify(story) }),
-  stream: (id: string, requestBody: StoryChatRequest, onChunk: (text: string) => void, onDraftUpdate?: (metadata: StoryDraftMetadata) => void, signal?: AbortSignal) => stream(id, requestBody, onChunk, onDraftUpdate, signal),
+  stream: (id: string, requestBody: StoryChatRequest, callbacks: StoryStreamCallbacks, signal?: AbortSignal) => stream(id, requestBody, callbacks, signal),
 };
 
 export default StoryService;

@@ -80,11 +80,29 @@ namespace StoryTeller.WebAPI.Controllers
                 Response.Headers.Append("Cache-Control", "no-cache");
                 Response.Headers.Append("X-Accel-Buffering", "no");
 
+                var assistantResponse = new System.Text.StringBuilder();
                 await foreach (var chunk in storyChatService.StreamAsync(
                     GetUserId(), conversationId, request.ChildId, request.CharacterIds,
                     request.StoryTitle, request.Request, request.StoryId, cancellationToken))
                 {
-                    await WriteEventAsync(chunk, cancellationToken);
+                    assistantResponse.Append(chunk);
+                }
+
+                foreach (var toolMessage in draftContext.ToolMessages)
+                {
+                    await WriteChatMessageAsync("tool", toolMessage, cancellationToken);
+                }
+
+                if (assistantResponse.Length > 0)
+                {
+                    if (draftContext.ResponseIsDraft)
+                    {
+                        await WriteEventAsync(assistantResponse.ToString(), cancellationToken);
+                    }
+                    else
+                    {
+                        await WriteChatMessageAsync("assistant", assistantResponse.ToString(), cancellationToken);
+                    }
                 }
 
                 await WriteDraftAsync(draftContext.GetMetadata(), cancellationToken);
@@ -111,6 +129,13 @@ namespace StoryTeller.WebAPI.Controllers
             }
 
             await Response.WriteAsync("\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+        }
+
+        private async Task WriteChatMessageAsync(string eventName, string message, CancellationToken cancellationToken)
+        {
+            var payload = System.Text.Json.JsonSerializer.Serialize(message);
+            await Response.WriteAsync($"event: {eventName}\ndata: {payload}\n\n", cancellationToken);
             await Response.Body.FlushAsync(cancellationToken);
         }
 
