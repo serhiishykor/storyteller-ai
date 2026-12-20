@@ -3,6 +3,5 @@
     public interface ILlmClient
     {
         IAsyncEnumerable<string> StreamAsync(Guid conversationId, string prompt, string? systemPrompt = null, bool enableTools = false, CancellationToken cancellationToken = default);
-        Task<string> CompleteAsync(string prompt, string systemPrompt, CancellationToken cancellationToken = default);
     }
 }

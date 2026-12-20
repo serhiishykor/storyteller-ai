@@ -28,6 +28,7 @@ namespace StoryTeller.Extensions
 
             services.AddScoped<ToolsRepository>();
             services.AddScoped<ILlmClient, LlmClient>();
+            services.AddScoped<ILlmCompletionClient, LlmCompletionClient>();
             services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
 
             return services;
