@@ -3,7 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StoryTeller.Llm.Embedding;
-using StoryTeller.Llm.Infrastructure;
+using StoryTeller.Llm.Client;
+using StoryTeller.Llm.Tools;
 using StoryTeller.Models.Config;
 
 namespace StoryTeller.Extensions
@@ -25,7 +26,8 @@ namespace StoryTeller.Extensions
                 };
             });
 
-            services.AddScoped<ILlmClient, LLMClient>();
+            services.AddScoped<ToolsRepository>();
+            services.AddScoped<ILlmClient, LlmClient>();
             services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
 
             return services;

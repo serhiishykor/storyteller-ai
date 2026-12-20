@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
-using StoryTeller.Llm.Infrastructure;
+﻿using System.Runtime.CompilerServices;
+using StoryTeller.Llm.Client;
 using StoryTeller.Models.Entities.Character;
 using StoryTeller.Models.Entities.Family;
 using StoryTeller.Services.Character;

@@ -1,4 +1,4 @@
-﻿namespace StoryTeller.Llm.Infrastructure
+﻿namespace StoryTeller.Llm.Client
 {
     public interface ILlmClient
     {

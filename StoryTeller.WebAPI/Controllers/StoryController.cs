@@ -1,9 +1,9 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StoryTeller.Models.Chat;
 using StoryTeller.Models.Story;
-using StoryTeller.Llm.Infrastructure;
+using StoryTeller.Llm.Client;
 using StoryTeller.Services.Story;
 
 namespace StoryTeller.WebAPI.Controllers
