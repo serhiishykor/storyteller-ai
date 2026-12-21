@@ -17,7 +17,7 @@ internal sealed class LlmClient(
     IUnitOfWork unitOfWork,
     ToolsRepository toolsRepository) : ILlmClient
 {
-    public async Task<string> CompleteAsync(string prompt, string systemPrompt, CancellationToken cancellationToken = default)
+    public async Task<string> CompleteStoryAsync(string prompt, string systemPrompt, CancellationToken cancellationToken = default)
     {
         var response = await client.Messages.Create(new MessageCreateParams
         {
