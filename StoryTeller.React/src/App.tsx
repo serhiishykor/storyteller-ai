@@ -36,8 +36,8 @@ export default function App() {
           />
           <Route path="/children/new" element={<ChildProfilePage />} />
           <Route path="/children/:id/edit" element={<ChildProfilePage />} />
-          <Route path="/characters" element={<CharacterPage />} />
-          <Route path="/characters/new" element={<CharacterPage />} />
+          <Route path="/characters" element={<CharacterPage key="characters-list" />} />
+          <Route path="/characters/new" element={<CharacterPage key="new-character" />} />
           <Route path="/characters/:id/edit" element={<CharacterPage />} />
         </Route>
 
