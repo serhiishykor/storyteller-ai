@@ -11,7 +11,7 @@ public sealed class ContinueStoryTool(
     ICurrentUserService currentUser,
     IStoryService storyService,
     ICharacterService characterService,
-    ILlmCompletionClient llmClient,
+    ILlmClient llmClient,
     StoryDraftContext draftContext) : ITool
 {
     private static readonly ToolDefinition ToolDefinition = new()
